@@ -130,9 +130,10 @@ Extra and optional readouts:
    Their circuit schematics: the [full board](hardware/PNGs/Board-Schematic.png) ([PDF](hardware/Board-Schematic.pdf))
    and the [read-only board](hardware/PNGs/Read-Only_Board-Schematic.png) ([PDF](hardware/Read-Only_Board-Schematic.pdf)).
 
-I recommend putting the 3 wires from the car on a connector. I keep the housing behind the HVAC controls which do not need tools to remove. If anything acted up or malfunctioned, it's easy to just disconnect it.
-   
-3. **Flash the firmware.** Open `firmware/arduino/class2_board_no_gps/class2_board_no_gps.ino` in the
+   I recommend putting the 3 wires from the car on a connector. I keep the housing behind the HVAC
+   controls which do not need tools to remove. If anything acted up or malfunctioned, it's easy to just
+   disconnect it.
+2. **Flash the firmware.** Open `firmware/arduino/class2_board_no_gps/class2_board_no_gps.ino` in the
    Arduino IDE, pick the Arduino Nano R4 board and upload. If an upload ever stops with "Lost device
    after RESET?", press the board's reset button twice quickly (its LED starts fading in and out) and
    upload again.
@@ -140,12 +141,12 @@ I recommend putting the 3 wires from the car on a connector. I keep the housing 
    Note: the no-GPS sketch is recommended. The app doesn't use the car's GPS position, and with this
    sketch the position (sent by OnStar) never leaves the board. The `class2_board_with_gps` sketch is otherwise
    identical and passes the GPS frames through, if you want to use them for something yourself.
-4. **Install the app.** Download the APK from the
+3. **Install the app.** Download the APK from the
    [latest release](https://github.com/banks4004/Cadillac-CTS-DIC/releases/latest) and install it on the
    head unit (USB stick or browser download; allow installing from unknown sources).
-5. **Allow the banners.** Open the app, go to Settings → Debug and tap the red line to allow
+4. **Allow the banners.** Open the app, go to Settings → Debug and tap the red line to allow
    "display over other apps".
-6. **Plug the board into the head unit.** The first time, Android asks whether to open the app for this
+5. **Plug the board into the head unit.** The first time, Android asks whether to open the app for this
    USB device: tick "always" (or "use by default") and allow it. After that the app starts on its own at
    every power-up.
 
