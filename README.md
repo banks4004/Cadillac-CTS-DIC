@@ -6,7 +6,7 @@ This project restores the Driver Information Center (DIC) functionality to 2003-
 
 I do not plan to update and continue work on this; however, if you choose to use it and find bugs or issues, please report them. I will try to address them as soon as I can.
 
-The project has a read-only variant if you do not want to transmit to the car, and instead just listen for data.
+The project has a read-only variant if you do not want to transmit to the car, and instead just listen for data. Why might you want a read-only version of the board? A transmitting board that misbehaves can disrupt the car's shared Class 2 wire. See [Risks of communicating on the Class 2 bus](#risks-of-communicating-on-the-class-2-bus).
 
 ## Gallery
 
@@ -183,6 +183,16 @@ Additionally, if you choose the no GPS firmware, your GPS signal never reaches t
 | [`firmware/`](firmware/) | The interface board's firmware (Arduino Nano R4) |
 | [`hardware/`](hardware/) | Wiring diagrams, circuit schematics and the enclosure |
 | [`cars/`](cars/) | The 3D car |
+
+## Risks of communicating on the Class 2 bus
+
+Everything on the car's Class 2 bus shares one wire, so a board that transmits badly can disrupt the car. A stuck transmitter that holds the line can silence every module and even block the theft-deterrent check at start-up, flooding the bus can crowd out real messages, and a wrong message can change settings or set trouble codes. The read-only board leaves out the transmit stage entirely, so it physically can't send anything: it only listens, and it can never affect the car. If you build the full board, several safety nets stand between a mistake and the bus:
+
+- A capacitor in series with the transmit pin: it passes the short pulses of a real message but blocks a steady signal, so an output stuck on can't hold the line.
+- The firmware's watchdog: it resets the board if the program hangs.
+- A transmit switch the board keeps off unless told otherwise: the app turns transmit on only for a moment, and turns it off again after each send.
+- A test at start-up: before sending anything else, the app sends one harmless read and checks both that the board heard its own message come back cleanly and that the car answered.
+- Sending to the car is off by default: you turn it on yourself. Even then, the app only ever sends messages captured from the car's own factory radio or modules, never invented ones.
 
 ## Class 2 messages
 
