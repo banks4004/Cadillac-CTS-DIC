@@ -129,7 +129,10 @@ Extra and optional readouts:
    [read-only board](hardware/PNGs/Read-Only_Hardware-Setup-And-Wiring.png) ([PDF](hardware/Read-Only_Hardware-Setup-And-Wiring.pdf)).
    Their circuit schematics: the [full board](hardware/PNGs/Board-Schematic.png) ([PDF](hardware/Board-Schematic.pdf))
    and the [read-only board](hardware/PNGs/Read-Only_Board-Schematic.png) ([PDF](hardware/Read-Only_Board-Schematic.pdf)).
-2. **Flash the firmware.** Open `firmware/arduino/class2_board_no_gps/class2_board_no_gps.ino` in the
+
+I recommend putting the 3 wires from the car on a connector. I keep the housing behind the HVAC controls which do not need tools to remove. If anything acted up or malfunctioned, it's easy to just disconnect it.
+   
+3. **Flash the firmware.** Open `firmware/arduino/class2_board_no_gps/class2_board_no_gps.ino` in the
    Arduino IDE, pick the Arduino Nano R4 board and upload. If an upload ever stops with "Lost device
    after RESET?", press the board's reset button twice quickly (its LED starts fading in and out) and
    upload again.
@@ -137,12 +140,12 @@ Extra and optional readouts:
    Note: the no-GPS sketch is recommended. The app doesn't use the car's GPS position, and with this
    sketch the position (sent by OnStar) never leaves the board. The `class2_board_with_gps` sketch is otherwise
    identical and passes the GPS frames through, if you want to use them for something yourself.
-3. **Install the app.** Download the APK from the
+4. **Install the app.** Download the APK from the
    [latest release](https://github.com/banks4004/Cadillac-CTS-DIC/releases/latest) and install it on the
    head unit (USB stick or browser download; allow installing from unknown sources).
-4. **Allow the banners.** Open the app, go to Settings → Debug and tap the red line to allow
+5. **Allow the banners.** Open the app, go to Settings → Debug and tap the red line to allow
    "display over other apps".
-5. **Plug the board into the head unit.** The first time, Android asks whether to open the app for this
+6. **Plug the board into the head unit.** The first time, Android asks whether to open the app for this
    USB device: tick "always" (or "use by default") and allow it. After that the app starts on its own at
    every power-up.
 
@@ -193,6 +196,8 @@ Everything on the car's Class 2 bus shares one wire, so a board that transmits b
 - A transmit switch the board keeps off unless told otherwise: the app turns transmit on only for a moment, and turns it off again after each send.
 - A test at start-up: before sending anything else, the app sends one harmless read and checks both that the board heard its own message come back cleanly and that the car answered.
 - Sending to the car is off by default: you turn it on yourself. Even then, the app only ever sends messages captured from the car's own factory radio or modules, never invented ones.
+
+The engine doesn't run over Class 2: its computer controls it from its own sensors, and per GM's service manual, losing the bus while driving won't stall it. The one exception is starting, because the anti-theft check that lets the engine start travels over Class 2.
 
 ## Class 2 messages
 
