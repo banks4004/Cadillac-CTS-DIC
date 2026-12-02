@@ -4,8 +4,8 @@
      overlays that appear over whatever is in front, Android Auto included. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.banks4004.ctsdic"
-    android:versionCode="1"
-    android:versionName="1.0">
+    android:versionCode="2"
+    android:versionName="1.0.1">
 
     <!-- API 26 is where TYPE_APPLICATION_OVERLAY and notification channels arrive; the unit is API 29. -->
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="29" />

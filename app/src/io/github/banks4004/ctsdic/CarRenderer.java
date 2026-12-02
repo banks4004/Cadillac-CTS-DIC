@@ -179,21 +179,20 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         + "  gl_FragColor = vec4(uTint * a, a);\n"
         + "}\n";
 
-    // Wheel motion blur: a disc over each rim's outer face, faded in as the wheel speeds up. It is
+    // Wheel motion blur: a dish over each rim's outer face, faded in as the wheel speeds up. It is
     // the rim as a camera sees it spinning: the bright outer lip and hub stay, the spokes smear
     // into the dark behind them, with faint rings where their edges blur. It also hides the spin's
-    // cap (MAX_WHEEL_STEP), which would otherwise show as spokes turning at a fixed rate.
+    // cap (MAX_WHEEL_STEP), which would otherwise show as spokes turning at a fixed rate. The dish
+    // follows the rim's own shape (dish()): a flat disc at the hub's plane floated centimeters off
+    // a dished wheel's spokes and lip, and from the 3/4 view the sharp rim showed beside it.
     private static final String BLUR_VS =
         "uniform mat4 uMvp;\n"
-        + "uniform vec3 uC;\n"               // disc center, car frame
-        + "uniform vec3 uE1;\n"              // two directions in the wheel's plane
-        + "uniform vec3 uE2;\n"
-        + "uniform float uR;\n"
-        + "attribute vec2 aUv;\n"            // -1 .. 1
+        + "attribute vec3 aPos;\n"           // car frame
+        + "attribute vec2 aUv;\n"            // across the rim, -1 .. 1
         + "varying vec2 vUv;\n"
         + "void main() {\n"
         + "  vUv = aUv;\n"
-        + "  gl_Position = uMvp * vec4(uC + (aUv.x * uE1 + aUv.y * uE2) * uR, 1.0);\n"
+        + "  gl_Position = uMvp * vec4(aPos, 1.0);\n"
         + "}\n";
 
     private static final String BLUR_FS =
@@ -308,7 +307,11 @@ final class CarRenderer implements GLSurfaceView.Renderer {
     private boolean light;
     private float bgR, bgG, bgB;
     private int windVbo;
-    private int blurProg, blurVbo;
+    private int blurProg;
+    // Each wheel's blur dish (dish()): its buffer and vertex count, 0 when the wheel has none.
+    private static final int DISH_RINGS = 24, DISH_SEGMENTS = 64;
+    private final int[] dishVbo = new int[4];
+    private final int[] dishVerts = new int[4];
     private float shownMph;                   // the speed being shown, eased toward the real one
 
     // The driving pose: the moment the car moves off a stop, the view is committed to turning
@@ -470,14 +473,7 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, windVbo);
         GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER, 8 * 4, strip, GLES20.GL_STATIC_DRAW);
 
-        // The blur disc: one quad, -1 .. 1.
         blurProg = program(BLUR_VS, BLUR_FS);
-        FloatBuffer disc = ByteBuffer.allocateDirect(8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
-        disc.put(new float[] {-1, -1, 1, -1, -1, 1, 1, 1}).position(0);
-        GLES20.glGenBuffers(1, g, 0);
-        blurVbo = g[0];
-        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, blurVbo);
-        GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER, 8 * 4, disc, GLES20.GL_STATIC_DRAW);
 
         // The wheels' axles, from their parts.
         for (CarModel.Chunk c : model.chunks) {
@@ -496,6 +492,17 @@ final class CarRenderer implements GLSurfaceView.Renderer {
                 wheelFace[c.wheel] = c.face;
                 rimRadius = c.rimRadius > 0.1f ? c.rimRadius : rimRadius;
                 wheelRadius = c.radius > 0.1f ? c.radius : wheelRadius;
+            }
+        }
+
+        // The blur dishes, now the axles are known.
+        GLES20.glGenBuffers(4, dishVbo, 0);
+        for (int w = 0; w < 4; w++) {
+            FloatBuffer d = wheelPivot[w] != null ? dish(w) : null;
+            dishVerts[w] = d != null ? d.capacity() / 5 : 0;
+            if (d != null) {
+                GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, dishVbo[w]);
+                GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER, d.capacity() * 4, d, GLES20.GL_STATIC_DRAW);
             }
         }
 
@@ -891,25 +898,21 @@ final class CarRenderer implements GLSurfaceView.Renderer {
         GLES20.glDepthMask(false);
         GLES20.glUniformMatrix4fv(GLES20.glGetUniformLocation(p, "uMvp"), 1, false, mvp, 0);
         int uBlur = GLES20.glGetUniformLocation(p, "uBlur");
-        GLES20.glUniform1f(GLES20.glGetUniformLocation(p, "uR"), rimRadius);
         GLES20.glUniform3f(GLES20.glGetUniformLocation(p, "uKey"), key[0], key[1], key[2]);
         GLES20.glUniform3f(GLES20.glGetUniformLocation(p, "uTop"), top[0], top[1], top[2]);
         GLES20.glUniform3f(GLES20.glGetUniformLocation(p, "uEnergy"), energy[0], energy[1], energy[2]);
-        int uC = GLES20.glGetUniformLocation(p, "uC");
-        int uE1 = GLES20.glGetUniformLocation(p, "uE1");
-        int uE2 = GLES20.glGetUniformLocation(p, "uE2");
         int uN = GLES20.glGetUniformLocation(p, "uN");
+        int aPos = GLES20.glGetAttribLocation(p, "aPos");
         int aUv = GLES20.glGetAttribLocation(p, "aUv");
-        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, blurVbo);
+        GLES20.glEnableVertexAttribArray(aPos);
         GLES20.glEnableVertexAttribArray(aUv);
-        GLES20.glVertexAttribPointer(aUv, 2, GLES20.GL_FLOAT, false, 8, 0);
         for (int w = 0; w < 4; w++) {
             float[] pv = wheelPivot[w], ax = wheelAxis[w];
-            if (pv == null) {
+            if (pv == null || dishVerts[w] == 0) {
                 continue;
             }
-            float out = Math.signum(wheelFace[w]);                          // outboard along the axle
-            float d = wheelFace[w] + out * 0.004f;                          // just clear of the rim
+            float out = outboard(w);
+            float d = wheelFace[w];                                         // the rim's face, for the test below
             float cx = pv[0] + ax[0] * d, cy = pv[1] + ax[1] * d, cz = pv[2] + ax[2] * d;
             // Only the faces turned to the camera: the far wheels' outer faces point away.
             float nx = rot3[0] * ax[0] * out + rot3[3] * ax[1] * out + rot3[6] * ax[2] * out;
@@ -926,21 +929,126 @@ final class CarRenderer implements GLSurfaceView.Renderer {
                 continue;
             }
             GLES20.glUniform1f(uBlur, blur);
-            // Two directions in the wheel's plane (car frame).
-            float e1x = ax[1], e1y = -ax[0], e1z = 0f;                      // axis x up, flattened
-            float l1 = (float) Math.sqrt(e1x * e1x + e1y * e1y);
-            e1x /= l1;
-            e1y /= l1;
-            float e2x = ax[1] * e1z - ax[2] * e1y, e2y = ax[2] * e1x - ax[0] * e1z, e2z = ax[0] * e1y - ax[1] * e1x;
-            GLES20.glUniform3f(uC, cx, cy, cz);
-            GLES20.glUniform3f(uE1, e1x, e1y, e1z);
-            GLES20.glUniform3f(uE2, e2x, e2y, e2z);
             GLES20.glUniform3f(uN, nx, ny, nz);
-            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+            GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, dishVbo[w]);
+            GLES20.glVertexAttribPointer(aPos, 3, GLES20.GL_FLOAT, false, 20, 0);
+            GLES20.glVertexAttribPointer(aUv, 2, GLES20.GL_FLOAT, false, 20, 12);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, dishVerts[w]);
         }
+        GLES20.glDisableVertexAttribArray(aPos);
         GLES20.glDisableVertexAttribArray(aUv);
         GLES20.glDisable(GLES20.GL_BLEND);
         GLES20.glDepthMask(true);
+    }
+
+    /** Which way is outboard along wheel w's axle: +1 or -1. */
+    private float outboard(int w) {
+        float out = Math.signum(wheelFace[w]);
+        return out != 0f ? out : (wheelPivot[w][0] * wheelAxis[w][0] < 0f ? -1f : 1f);
+    }
+
+    /**
+     * Wheel w's blur dish: how far outboard its rim reaches at each radius, sampled over every
+     * triangle of the wheel (not just the corners, so a long spoke face counts all along it), turned
+     * into a surface of revolution 2 mm clear of the rim. Each ring sits on the higher of the bands
+     * either side, so the surface between two rings clears the band between them. Vertices: car-frame
+     * position, then the disc coordinates the shader shades by. Null if the wheel has no rim geometry.
+     */
+    private FloatBuffer dish(int w) {
+        float[] pv = wheelPivot[w], ax = wheelAxis[w];
+        float out = outboard(w);
+        float[] band = new float[DISH_RINGS];
+        java.util.Arrays.fill(band, Float.NaN);
+        float[] p = new float[9];
+        for (CarModel.Chunk c : model.chunks) {
+            if (c.wheel != w) {
+                continue;
+            }
+            int stride = c.stride();
+            for (int t = 0; t + 2 < c.indexCount; t += 3) {
+                float nearest = Float.MAX_VALUE;
+                for (int k = 0; k < 3; k++) {
+                    int v = (c.indices.getShort((t + k) * 2) & 0xFFFF) * stride;
+                    for (int j = 0; j < 3; j++) {
+                        p[k * 3 + j] = c.vertices.getFloat(v + j * 4) - pv[j];
+                    }
+                    nearest = Math.min(nearest, radial(p, k * 3, ax));
+                }
+                if (nearest >= rimRadius) {
+                    continue;                          // all outside the rim: the tire
+                }
+                for (int a = 0; a <= 3; a++) {
+                    for (int b = 0; a + b <= 3; b++) {
+                        float u = a / 3f, v = b / 3f, s = 1f - u - v;
+                        float x = s * p[0] + u * p[3] + v * p[6];
+                        float y = s * p[1] + u * p[4] + v * p[7];
+                        float z = s * p[2] + u * p[5] + v * p[8];
+                        float along = x * ax[0] + y * ax[1] + z * ax[2];
+                        float r = (float) Math.sqrt(Math.max(0f, x * x + y * y + z * z - along * along));
+                        if (r >= rimRadius) {
+                            continue;
+                        }
+                        int i = (int) (r / rimRadius * DISH_RINGS);
+                        float depth = along * out;
+                        if (Float.isNaN(band[i]) || depth > band[i]) {
+                            band[i] = depth;
+                        }
+                    }
+                }
+            }
+        }
+        // A band with nothing in it (a gap between parts) takes the nearer filled band's depth.
+        boolean any = false;
+        for (float d : band) {
+            any |= !Float.isNaN(d);
+        }
+        if (!any) {
+            return null;
+        }
+        for (int i = 0; i < DISH_RINGS; i++) {
+            for (int k = 1; Float.isNaN(band[i]); k++) {
+                float lo = i - k >= 0 ? band[i - k] : Float.NaN, hi = i + k < DISH_RINGS ? band[i + k] : Float.NaN;
+                band[i] = Float.isNaN(lo) ? hi : Float.isNaN(hi) ? lo : Math.max(lo, hi);
+            }
+        }
+        float[] ring = new float[DISH_RINGS + 1];
+        for (int i = 0; i <= DISH_RINGS; i++) {
+            ring[i] = Math.max(band[Math.max(0, i - 1)], band[Math.min(DISH_RINGS - 1, i)]) + 0.002f;
+        }
+        // Two directions in the wheel's plane (car frame).
+        float e1x = ax[1], e1y = -ax[0];                                    // axis x up, flattened
+        float l1 = (float) Math.sqrt(e1x * e1x + e1y * e1y);
+        e1x /= l1;
+        e1y /= l1;
+        float e2x = -ax[2] * e1y, e2y = ax[2] * e1x, e2z = ax[0] * e1y - ax[1] * e1x;
+        FloatBuffer f = ByteBuffer.allocateDirect(DISH_RINGS * DISH_SEGMENTS * 6 * 5 * 4)
+            .order(ByteOrder.nativeOrder()).asFloatBuffer();
+        int[][] corners = {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}};
+        for (int i = 0; i < DISH_RINGS; i++) {
+            for (int s = 0; s < DISH_SEGMENTS; s++) {
+                for (int[] q : corners) {
+                    int ri = i + q[0];
+                    double angle = 2 * Math.PI * (s + q[1]) / DISH_SEGMENTS;
+                    float cos = (float) Math.cos(angle), sin = (float) Math.sin(angle);
+                    float r = (float) ri / DISH_RINGS;
+                    float along = ring[ri] * out, across = r * rimRadius;
+                    f.put(pv[0] + ax[0] * along + (e1x * cos + e2x * sin) * across);
+                    f.put(pv[1] + ax[1] * along + (e1y * cos + e2y * sin) * across);
+                    f.put(pv[2] + ax[2] * along + e2z * sin * across);
+                    f.put(cos * r);
+                    f.put(sin * r);
+                }
+            }
+        }
+        f.position(0);
+        return f;
+    }
+
+    /** The distance from the axle of the point at p[at..at+2] (relative to the wheel's center). */
+    private static float radial(float[] p, int at, float[] ax) {
+        float along = p[at] * ax[0] + p[at + 1] * ax[1] + p[at + 2] * ax[2];
+        float all = p[at] * p[at] + p[at + 1] * p[at + 1] + p[at + 2] * p[at + 2];
+        return (float) Math.sqrt(Math.max(0f, all - along * along));
     }
 
     /** The wind streaks, faded in with speed (none when stopped). */

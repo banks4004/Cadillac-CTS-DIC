@@ -130,12 +130,14 @@ Extra and optional readouts:
    Their circuit schematics: the [full board](hardware/PNGs/Board-Schematic.png) ([PDF](hardware/Board-Schematic.pdf))
    and the [read-only board](hardware/PNGs/Read-Only_Board-Schematic.png) ([PDF](hardware/Read-Only_Board-Schematic.pdf)).
 2. **Flash the firmware.** Open `firmware/arduino/class2_board_no_gps/class2_board_no_gps.ino` in the
-   Arduino IDE, pick the Arduino Nano R4 board and upload.
+   Arduino IDE, pick the Arduino Nano R4 board and upload. If an upload ever stops with "Lost device
+   after RESET?", press the board's reset button twice quickly (its LED starts fading in and out) and
+   upload again.
 
    Note: the no-GPS sketch is recommended. The app doesn't use the car's GPS position, and with this
    sketch the position (sent by OnStar) never leaves the board. The `class2_board_with_gps` sketch is otherwise
    identical and passes the GPS frames through, if you want to use them for something yourself.
-3. **Install the app.** Download `ctsdic.apk` from the
+3. **Install the app.** Download the APK from the
    [latest release](https://github.com/banks4004/Cadillac-CTS-DIC/releases/latest) and install it on the
    head unit (USB stick or browser download; allow installing from unknown sources).
 4. **Allow the banners.** Open the app, go to Settings → Debug and tap the red line to allow

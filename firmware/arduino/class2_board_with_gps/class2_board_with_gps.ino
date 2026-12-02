@@ -30,6 +30,11 @@
 #include <FspLinkIrq.h>  // getIrqIndexFromPin: D8's interrupt, raised above USB in setup()
 #include <WDT.h>         // watchdog: resets the board if loop() hangs, letting go of D10
 
+// Set by the core when an upload (Arduino IDE or PlatformIO) asks for the bootloader. The core gets
+// there by letting the watchdog run out, so loop() stops feeding it; otherwise the upload fails with
+// "Lost device after RESET?".
+extern bool is_watchdog_reset_in_progress_for_upload;
+
 // ---------- timing ----------
 
 // The cycle counter wraps every ~89 s; every comparison below is a difference of two readings,
@@ -95,6 +100,13 @@ struct Frame {
   uint8_t err;     // ERR_*
   uint8_t data[MAX_BYTES];
 };
+
+// Declared here, after Frame, for the Arduino IDE: it writes its own declarations of every function
+// at the first one in the file (ticks(), above Frame), where Frame isn't known yet, and skips any
+// already declared.
+bool isGps(const Frame &f);
+void printFrame(const Frame &f);
+void checkEcho(const Frame &f);
 
 // ---------- output ----------
 // Lines are built in outBuf and written whole, or dropped: this core's USB write blocks while a host
@@ -678,7 +690,9 @@ void loop() {
   static uint16_t droppedShown = 0;      // losses already reported
   static uint32_t linesDroppedShown = 0;
 
-  WDT.refresh();
+  if (!is_watchdog_reset_in_progress_for_upload) {
+    WDT.refresh();
+  }
   bool open = (bool)Serial;
   if (open && !hostOpen) {  // a host just opened the port
     hostOpen = true;

@@ -197,6 +197,13 @@ the build where it is used; a name built at runtime is not checked.
 - Never open the R4's port at 1200 baud: 1200 with DTR down is the bootloader request, and the port
   disappears into DFU (the app sets DTR last and never uses 1200). Flashing on Windows needs the Arduino
   Renesas DFU driver.
+- Uploads (Arduino IDE and PlatformIO) ask the running firmware to detach into the bootloader, and the core
+  gets there by letting the watchdog run out. So `loop()` stops refreshing the watchdog once the core sets
+  `is_watchdog_reset_in_progress_for_upload`; without that, uploads fail with "Lost device after RESET?".
+  A board that still won't take an upload: double-press reset, and the bootloader waits (LED fading).
+- The Arduino IDE writes its own declaration of every function at the first function in the file
+  (`ticks()`), so a function taking a type defined further down needs its own declaration after that type
+  (see `Frame`), or the sketches stop compiling. PlatformIO doesn't do this, so check both builds.
 - J1850 CRC: polynomial 0x1D, initial 0xFF, result inverted.
 - Timing changes can't be checked by building alone: test them on a bench bus or the car, watching
   the board's `# TX` report lines and the echo check, before trusting them.
@@ -432,7 +439,8 @@ small exporter for that model (in Blender, for example) rather than a general on
 ## Before you finish a change
 
 - `python app/build.py` succeeds (it also fails on a `class2.json` conflict or an unknown name).
-- For firmware changes: `pio run` for both environments, and both sketches updated.
+- For firmware changes: `pio run` for both environments, and both sketches updated and compiling in the
+  Arduino IDE.
 - Try the change in the emulator, feeding frames through `InjectReceiver`, when it affects what the app
   shows.
 - Check that nothing new logs or shows GPS position or the VIN, and that nothing new sends outside
