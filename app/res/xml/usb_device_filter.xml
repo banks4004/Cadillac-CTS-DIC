@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Which USB devices launch the app. Being launched by the attach intent also gets us permission
+     for that device without a dialog.
+       9025 / 116 = Arduino Nano R4 (2341:0074) running its sketch. Not 0x0374, which is the same
+                    board in its bootloader; the app must leave that alone. -->
+<resources>
+    <usb-device vendor-id="9025" product-id="116" />
+</resources>

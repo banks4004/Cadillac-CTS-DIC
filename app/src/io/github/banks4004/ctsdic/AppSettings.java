@@ -1,0 +1,83 @@
+package io.github.banks4004.ctsdic;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+/**
+ * The user's switches from the Settings screen. All default to on except metric units, sending to the
+ * car and the extra readouts under the car, which start off. Safe to read from any thread.
+ */
+final class AppSettings {
+
+    static final String BANNERS = "banners";       // warning pop-ups over other apps
+    static final String TRACTION = "traction";     // the traction button's pop-ups
+    static final String CORNERS = "corners";       // warning dots and the door icon
+    static final String CAR_NOTICE = "car_notice"; // a pop-up when this car or board differs from the tested car (CarCheck)
+    // The app may transmit on the bus at all (Class2LinkService, CarCheck); off until switched on in
+    // Settings, This Car: until then it only listens.
+    static final String SEND = "send_to_car";
+    static final String KEEP_AMP_VOLUME = "keep_amp_volume";   // put each driver's sound back (DriverSound); on
+    static final String METRIC = "metric";         // metric units, here and (sent) in the cluster; off
+    // The theme (Palette): auto (the default: light, dark while the headlights are on), dark or light.
+    static final String THEME_DARK = "dark", THEME_LIGHT = "light", THEME_AUTO = "auto";
+    // The row of extra readouts under the car, in the order they appear (off until switched on).
+    static final String SHOW_ALL = "show_all";       // every readout below, whatever its own switch
+    static final String SHOW_SPEED = "show_speed";
+    static final String SHOW_RPM = "show_rpm";
+    static final String SHOW_COOLANT = "show_coolant";
+    static final String SHOW_OIL_PRESSURE = "show_oil_pressure";
+    static final String SHOW_FLOW = "show_fuel_flow";
+    static final String SHOW_PEDAL = "show_pedal";
+    static final String SHOW_GMETER = "show_gmeter";   // the g-meter beside the car
+    static final String SHOW_GEAR = "show_gear";
+    static final String SHOW_INTAKE = "show_intake";
+    static final String SHOW_TRANS_TEMP = "show_trans_temp";
+    static final String SHOW_ZERO_SIXTY = "show_zero_sixty";     // the launch timers left of the car
+    static final String SHOW_QUARTER = "show_quarter_mile";
+
+    private AppSettings() {
+    }
+
+    private static SharedPreferences p(Context c) {
+        return c.getApplicationContext().getSharedPreferences("settings", Context.MODE_PRIVATE);
+    }
+
+    static boolean on(Context c, String key) {
+        return p(c).getBoolean(key, !key.startsWith("show_") && !key.equals(METRIC) && !key.equals(SEND));
+    }
+
+    static void set(Context c, String key, boolean value) {
+        p(c).edit().putBoolean(key, value).apply();
+    }
+
+    /** The amp volume last chosen for the driver in the seat (0-28), or -1 (DriverSound). */
+    static int ampVolume(Context c) {
+        return DriverSound.of(c, DriverSound.active(c)).volume;
+    }
+
+    static String theme(Context c) {
+        return p(c).getString("theme", THEME_AUTO);
+    }
+
+    static void setTheme(Context c, String theme) {
+        p(c).edit().putString("theme", theme).apply();
+    }
+
+    /** The 3D car's paint (CarPaint), Infrared until chosen. */
+    static String carColor(Context c) {
+        return p(c).getString("car_color", CarPaint.INFRARED);
+    }
+
+    static void setCarColor(Context c, String id) {
+        p(c).edit().putString("car_color", id).apply();
+    }
+
+    /** Auto's last choice, so the app opens the way it was (dark, at night) before the car speaks. */
+    static boolean autoWasDark(Context c) {
+        return p(c).getBoolean("theme_auto_dark", false);
+    }
+
+    static void setAutoWasDark(Context c, boolean dark) {
+        p(c).edit().putBoolean("theme_auto_dark", dark).apply();
+    }
+}

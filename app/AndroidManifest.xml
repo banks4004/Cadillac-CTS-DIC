@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CTSDIC: a 2003-07 Cadillac CTS's driver information on an aftermarket Android head unit. Reads the
+     car's Class 2 bus through the USB board, shows the 3D car and its readouts, and raises warnings as
+     overlays that appear over whatever is in front, Android Auto included. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.banks4004.ctsdic"
+    android:versionCode="1"
+    android:versionName="1.0">
+
+    <!-- API 26 is where TYPE_APPLICATION_OVERLAY and notification channels arrive; the unit is API 29. -->
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="29" />
+
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- So the service starts at power-up when the Class 2 board is already plugged in (BootReceiver). -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Reading the serial adapter needs no permission, but the unit must offer host mode.
+         Not "required", so a missing feature is not a reason to refuse the install. -->
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <!-- The 3D car needs OpenGL ES 2.0, which every Android 10 unit has. -->
+    <uses-feature android:glEsVersion="0x00020000" android:required="true" />
+
+    <application
+        android:icon="@mipmap/ic_launcher"
+        android:label="CTSDIC"
+        android:allowBackup="false">
+
+        <!-- Home: the 3D car. Black, full screen (no status bar), landscape like the head unit. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="CTSDIC"
+            android:screenOrientation="landscape"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Settings, from the gear on the home screen: switches, and the car settings. -->
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="Settings"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+
+        <!-- The warnings that are on now, from the triangle top left of the home screen. -->
+        <activity
+            android:name=".WarningsActivity"
+            android:exported="false"
+            android:label="Warnings"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+
+        <!-- Catches the adapter being plugged in without ever drawing: it starts the service and
+             finishes. The permission for the device comes with being launched this way.
+             directBootAware matters more than it looks: Android sends USB_DEVICE_ATTACHED during
+             Direct Boot, before unlock, and rebuilds its USB permission map as a side effect of
+             sending it. An activity that is not Direct Boot aware never sees the event, so a device
+             plugged in at power-up neither launches the app nor keeps its permission. -->
+        <activity
+            android:name=".UsbLaunchActivity"
+            android:directBootAware="true"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/usb_device_filter" />
+        </activity>
+
+        <service
+            android:name=".Class2LinkService"
+            android:exported="false" />
+
+        <!-- Lines from the PC for the emulator (adb shell am broadcast). DUMP is held only by the
+             shell and the system, so no other app can use this to fake a warning. -->
+        <receiver
+            android:name=".InjectReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="io.github.banks4004.ctsdic.INJECT" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <!-- Some head units send only this one when they wake rather than cold boot. -->
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <!-- And many Chinese units send a quick-boot action instead of either. -->
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                <!-- So a reinstall does not leave it dormant until opened. -->
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
