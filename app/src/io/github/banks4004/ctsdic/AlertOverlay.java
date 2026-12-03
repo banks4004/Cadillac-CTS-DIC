@@ -53,6 +53,8 @@ public final class AlertOverlay {
         /** A smaller second line under the message, or null. */
         final String detail;
         final long showMs;
+        /** Chime as it appears (WarningChime): the car's warnings and alerts, nothing else. */
+        final boolean chime;
 
         Msg(String text) {
             this(text, false);
@@ -68,10 +70,20 @@ public final class AlertOverlay {
         }
 
         private Msg(String text, boolean interrupt, String detail, long showMs) {
+            this(text, interrupt, detail, showMs, false);
+        }
+
+        private Msg(String text, boolean interrupt, String detail, long showMs, boolean chime) {
             this.text = text;
             this.interrupt = interrupt;
             this.detail = detail;
             this.showMs = showMs;
+            this.chime = chime;
+        }
+
+        /** A warning or alert from the car: a banner like any other, with the chime as it appears. */
+        static Msg warning(String text) {
+            return new Msg(text, false, null, SHOW_MS, true);
         }
     }
 
@@ -126,6 +138,11 @@ public final class AlertOverlay {
             // No overlay permission, or the window manager refused it. Nothing to clean up.
             showing = false;
             return;
+        }
+        // Here, as the banner actually appears: one that waited its turn chimes when it shows, and one
+        // replaced while waiting never does.
+        if (msg.chime && AppSettings.on(context, AppSettings.WARNING_CHIME)) {
+            WarningChime.play(context);
         }
         currentWm = wm;
         currentCard = card;

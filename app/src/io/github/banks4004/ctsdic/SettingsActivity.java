@@ -5,6 +5,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -24,6 +25,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListPopupWindow;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 
@@ -385,6 +387,15 @@ public class SettingsActivity extends Activity {
         title("Pop-ups", "What appears over other apps and in the corners.");
         LinearLayout b = block(null);
         appToggle(b, AppSettings.BANNERS, "Warning pop-ups", "A banner when a warning comes on, over any app", null);
+        final View[] volume = new View[1];
+        appToggle(b, AppSettings.WARNING_CHIME, "Chime with warnings",
+            "Two soft, low notes as a warning pop-up appears, through the head unit's speakers", new Runnable() {
+                @Override
+                public void run() {
+                    volume[0].setAlpha(AppSettings.on(SettingsActivity.this, AppSettings.WARNING_CHIME) ? 1f : 0.4f);
+                }
+            });
+        volume[0] = chimeVolume(b);
         appToggle(b, AppSettings.TRACTION, "Traction button feedback",
             "TRACTION CONTROL OFF, COMPETITIVE DRIVING MODE and back on, as you press it", null);
         appToggle(b, AppSettings.CAR_NOTICE, "Differences from the tested car",
@@ -1770,6 +1781,63 @@ public class SettingsActivity extends Activity {
         }
         block.addView(r, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT));
+        return r;
+    }
+
+    /**
+     * The warning chime's volume: a slider (it plays the chime when let go, so you hear the new level)
+     * and a Preview button. On top of the head unit's own media volume. Returns the row.
+     */
+    private View chimeVolume(LinearLayout b) {
+        LinearLayout r = row(b);
+        r.addView(words("Chime volume", "Let go of the slider, or tap Preview, to hear it"), weight());
+        final SeekBar slider = new SeekBar(this);
+        slider.setMax(100);
+        slider.setProgress(AppSettings.chimeVolume(this));
+        slider.setProgressTintList(ColorStateList.valueOf(pal.ok));
+        slider.setThumbTintList(ColorStateList.valueOf(pal.ok));
+        slider.setProgressBackgroundTintList(ColorStateList.valueOf(pal.ink(0x40)));
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
+                if (fromUser) {
+                    AppSettings.setChimeVolume(SettingsActivity.this, progress);
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar s) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar s) {
+                WarningChime.play(s.getProgress() / 100f);
+            }
+        });
+        r.addView(slider, new LinearLayout.LayoutParams(dp(300), dp(48)));
+        TextView preview = text("Preview", 15, pal.text);
+        preview.setPadding(dp(18), dp(8), dp(18), dp(8));
+        // Its own press feedback (the row's ripple doesn't reach a button inside it): a soft fill that
+        // fades in while pressed and out again after.
+        GradientDrawable pressed = outline(10);
+        pressed.setColor(pal.ink(0x22));
+        StateListDrawable look = new StateListDrawable();
+        look.addState(new int[] {android.R.attr.state_pressed}, pressed);
+        look.addState(new int[0], outline(10));
+        look.setEnterFadeDuration(60);
+        look.setExitFadeDuration(220);
+        preview.setBackground(look);
+        preview.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                WarningChime.play(slider.getProgress() / 100f);
+            }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = dp(12);
+        r.addView(preview, lp);
+        r.setAlpha(AppSettings.on(this, AppSettings.WARNING_CHIME) ? 1f : 0.4f);
         return r;
     }
 

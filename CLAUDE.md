@@ -144,6 +144,10 @@ Keep touch targets big (Settings rows are 56-64 dp) and text readable at a glanc
 - **Overlays:** `AlertOverlay` shows the banners; `StatusOverlay` draws a dot per standing warning, its
   symbol picked by the warning's `dot` in `class2.json` (`DotGlyphs`), and the door icon. Both are
   untouchable, so taps reach the map underneath. `CarNotice` is the only touchable overlay.
+- **The warning chime:** a warning or alert banner (`AlertOverlay.Msg.warning`) plays `WarningChime` as
+  it actually appears, if Settings → Pop-ups → Chime with warnings is on. The sound is made in code (no
+  sound file) and plays on the media stream with no audio focus, so music isn't paused. The traction
+  button's banners and systems at work (TRACTION ENGAGED) don't chime.
 - **Warnings page:** one card per warning that is on now; swipe to dismiss. A warning the car is still
   sending (they repeat about every 0.7 s) comes straight back.
 

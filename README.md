@@ -58,7 +58,7 @@ The project has a read-only variant if you do not want to transmit to the car, a
 ## Functionality you get back
 
 - Traction control feedback - Visual feedback when setting all 4 TC modes
-- Warning messages the old radio showed - About 40 warnings like "Fuel Level Low", "Change Engine Oil", "Traction Engaged", and "Service Transmission"
+- Warning messages the old radio showed - About 40 warnings like "Fuel Level Low", "Change Engine Oil", "Traction Engaged", and "Service Transmission", shown as pop-ups over any app with an optional soft chime
 - Feature programming (including per-driver) - lights at unlock, twilight delay, delayed locking, doors unlock at key off, horn at lock, enhanced chime volumes, recall seat positions / auto seat exit, lock passenger window, mirrors tilt to curb in reverse, personalization on/off
 - Imperial/metric units option for the gauge cluster
 - Bose amp control - Adjust the amp's volume like the OEM radio (my aftermarket head unit keeps its volume at 50%), as well as the amp's EQ, balance, fade, sound field, and AVC

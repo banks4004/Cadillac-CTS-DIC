@@ -10,6 +10,7 @@ import android.content.SharedPreferences;
 final class AppSettings {
 
     static final String BANNERS = "banners";       // warning pop-ups over other apps
+    static final String WARNING_CHIME = "warning_chime";   // a chime as each warning pop-up appears (WarningChime)
     static final String TRACTION = "traction";     // the traction button's pop-ups
     static final String CORNERS = "corners";       // warning dots and the door icon
     static final String CAR_NOTICE = "car_notice"; // a pop-up when this car or board differs from the tested car (CarCheck)
@@ -40,6 +41,15 @@ final class AppSettings {
 
     private static SharedPreferences p(Context c) {
         return c.getApplicationContext().getSharedPreferences("settings", Context.MODE_PRIVATE);
+    }
+
+    /** The warning chime's volume, 0-100 (Settings → Pop-ups). */
+    static int chimeVolume(Context c) {
+        return p(c).getInt("warning_chime_volume", 70);
+    }
+
+    static void setChimeVolume(Context c, int percent) {
+        p(c).edit().putInt("warning_chime_volume", percent).apply();
     }
 
     static boolean on(Context c, String key) {

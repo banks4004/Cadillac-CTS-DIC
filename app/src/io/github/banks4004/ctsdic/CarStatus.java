@@ -685,8 +685,10 @@ final class CarStatus {
             ch.banner = new AlertOverlay.Msg(e.bannerOn, true);
             return;
         }
-        if (level == Class2.ACTIVE || level == Class2.WARN || level == Class2.ALERT) {
-            ch.banner = new AlertOverlay.Msg(e.text);
+        if (level == Class2.WARN || level == Class2.ALERT) {
+            ch.banner = AlertOverlay.Msg.warning(e.text);         // with the chime
+        } else if (level == Class2.ACTIVE) {
+            ch.banner = new AlertOverlay.Msg(e.text);              // a system at work: no chime
         }
     }
 
